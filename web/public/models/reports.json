@@ -2,6 +2,13 @@
  "adoption": {
   "baseline_prior": {
    "qwk_argmax": 0.0,
+   "qwk_thresholded": 0.0,
+   "thresholds": [
+    0.0001,
+    0.0002,
+    0.0014,
+    0.0692
+   ],
    "logloss": 1.4654,
    "accuracy": 0.2799,
    "mae_days": 49.84,
@@ -9,68 +16,144 @@
   },
   "baseline_logreg": {
    "qwk_argmax": 0.2309,
+   "qwk_thresholded": 0.2696,
+   "thresholds": [
+    1.8553,
+    2.31,
+    2.4551,
+    2.8479
+   ],
    "logloss": 1.3974,
    "accuracy": 0.3695,
    "mae_days": 48.22,
    "spearman_days": 0.273
   },
   "lightgbm": {
-   "qwk_argmax": 0.3344,
-   "logloss": 1.3445,
-   "accuracy": 0.4003,
-   "mae_days": 44.83,
-   "spearman_days": 0.3991,
-   "qwk_thresholded": 0.3939,
+   "stage": "+image",
+   "n_features": 35,
+   "qwk_argmax": 0.3772,
+   "qwk_thresholded": 0.4284,
    "thresholds": [
-    1.6899,
-    2.2095,
-    2.4909,
-    2.8746
-   ]
+    1.7027,
+    2.0923,
+    2.5152,
+    2.9178
+   ],
+   "logloss": 1.328,
+   "accuracy": 0.4136,
+   "mae_days": 43.76,
+   "spearman_days": 0.4335
   },
+  "ablation": [
+   {
+    "stage": "tabular_only",
+    "n_features": 24,
+    "qwk_argmax": 0.3261,
+    "qwk_thresholded": 0.385,
+    "thresholds": [
+     1.8205,
+     2.1873,
+     2.5197,
+     2.8208
+    ],
+    "logloss": 1.3451,
+    "accuracy": 0.3937,
+    "mae_days": 45.1,
+    "spearman_days": 0.3927
+   },
+   {
+    "stage": "+text",
+    "n_features": 25,
+    "qwk_argmax": 0.3344,
+    "qwk_thresholded": 0.3939,
+    "thresholds": [
+     1.6899,
+     2.2095,
+     2.4909,
+     2.8746
+    ],
+    "logloss": 1.3445,
+    "accuracy": 0.4003,
+    "mae_days": 44.83,
+    "spearman_days": 0.3991
+   },
+   {
+    "stage": "+state",
+    "n_features": 26,
+    "qwk_argmax": 0.3434,
+    "qwk_thresholded": 0.3955,
+    "thresholds": [
+     1.8038,
+     2.1527,
+     2.4827,
+     2.8684
+    ],
+    "logloss": 1.3416,
+    "accuracy": 0.4027,
+    "mae_days": 44.68,
+    "spearman_days": 0.4031
+   },
+   {
+    "stage": "+image",
+    "n_features": 35,
+    "qwk_argmax": 0.3772,
+    "qwk_thresholded": 0.4284,
+    "thresholds": [
+     1.7027,
+     2.0923,
+     2.5152,
+     2.9178
+    ],
+    "logloss": 1.328,
+    "accuracy": 0.4136,
+    "mae_days": 43.76,
+    "spearman_days": 0.4335
+   }
+  ],
+  "selected_stage": "+image",
   "confusion_matrix": [
    [
-    0,
-    158,
-    98,
-    27,
-    127
+    2,
+    170,
+    103,
+    22,
+    113
+   ],
+   [
+    2,
+    1056,
+    1179,
+    197,
+    656
    ],
    [
     0,
-    974,
-    1174,
-    192,
-    750
+    832,
+    1646,
+    469,
+    1090
    ],
    [
-    1,
-    791,
-    1641,
-    449,
-    1155
+    0,
+    483,
+    1153,
+    576,
+    1047
    ],
    [
-    1,
-    466,
-    1208,
-    533,
-    1051
-   ],
-   [
-    1,
-    352,
-    711,
-    280,
-    2853
+    0,
+    316,
+    664,
+    296,
+    2921
    ]
   ],
   "best_iters": [
-   133,
-   93,
-   92,
-   154,
-   127
+   148,
+   127,
+   135,
+   126,
+   109
   ],
   "n_rows": 14993,
   "n_rescuers": 5595,
@@ -99,76 +182,133 @@
    "desc_words",
    "n_colors",
    "rescuer_listings",
-   "text_score"
+   "text_score",
+   "State",
+   "img_paw_score",
+   "img_pet_prob",
+   "img_focus",
+   "img_eyes",
+   "img_face",
+   "img_near",
+   "img_blur",
+   "img_occlusion",
+   "img_collage"
   ],
   "days_calibration": [
    {
-    "pred": 30.0,
-    "true": 27.3
+    "pred": 28.3,
+    "true": 25.2
    },
    {
-    "pred": 36.8,
-    "true": 35.2
+    "pred": 35.3,
+    "true": 32.1
    },
    {
-    "pred": 41.4,
-    "true": 37.2
+    "pred": 40.3,
+    "true": 38.2
    },
    {
-    "pred": 46.3,
-    "true": 44.1
+    "pred": 45.4,
+    "true": 43.6
    },
    {
-    "pred": 52.1,
-    "true": 51.3
+    "pred": 51.4,
+    "true": 50.0
    },
    {
-    "pred": 58.9,
-    "true": 62.9
+    "pred": 58.7,
+    "true": 58.5
    },
    {
-    "pred": 67.0,
-    "true": 69.4
+    "pred": 67.6,
+    "true": 70.5
    },
    {
-    "pred": 76.9,
-    "true": 79.3
+    "pred": 78.2,
+    "true": 83.6
    },
    {
-    "pred": 89.5,
-    "true": 93.1
+    "pred": 92.0,
+    "true": 95.3
    },
    {
-    "pred": 108.3,
-    "true": 110.1
+    "pred": 111.7,
+    "true": 112.9
    }
   ],
   "feature_importance_gain": {
-   "rescuer_listings": 0.1744,
-   "Age": 0.1313,
-   "text_score": 0.1052,
-   "Breed1": 0.0963,
-   "desc_len": 0.0822,
-   "PhotoAmt": 0.0716,
-   "desc_words": 0.0668,
-   "Sterilized": 0.0399,
-   "Breed2": 0.0236,
-   "Color1": 0.0231,
-   "Fee": 0.0215,
-   "Quantity": 0.0213,
-   "Color2": 0.0177,
-   "Gender": 0.0173,
-   "FurLength": 0.0151,
-   "Type": 0.015,
-   "MaturitySize": 0.0149,
-   "pure_breed": 0.0148,
+   "rescuer_listings": 0.1233,
+   "Age": 0.0985,
+   "img_paw_score": 0.0876,
+   "Breed1": 0.0727,
+   "text_score": 0.0605,
+   "desc_len": 0.0412,
+   "img_pet_prob": 0.0402,
+   "img_near": 0.0402,
+   "img_collage": 0.0393,
+   "img_blur": 0.0343,
+   "img_focus": 0.0342,
+   "img_occlusion": 0.0342,
+   "PhotoAmt": 0.0333,
+   "desc_words": 0.0331,
+   "img_eyes": 0.0319,
+   "img_face": 0.0308,
+   "Sterilized": 0.0261,
+   "State": 0.019,
+   "Breed2": 0.0143,
+   "Quantity": 0.0135,
+   "Fee": 0.013,
+   "Color1": 0.0101,
+   "Gender": 0.0098,
+   "Color2": 0.009,
+   "Type": 0.0081,
+   "pure_breed": 0.008,
+   "Vaccinated": 0.0071,
+   "MaturitySize": 0.0069,
+   "Dewormed": 0.006,
+   "Color3": 0.0048,
+   "FurLength": 0.0042,
+   "n_colors": 0.0013,
+   "VideoAmt": 0.0013,
+   "has_name": 0.0012,
+   "Health": 0.0011
+  },
+  "shap_mean_abs": {
+   "rescuer_listings": 0.1874,
+   "Breed1": 0.1661,
+   "Age": 0.1622,
+   "img_paw_score": 0.1274,
+   "text_score": 0.0642,
+   "PhotoAmt": 0.0526,
+   "Sterilized": 0.0512,
+   "State": 0.0431,
+   "desc_len": 0.036,
+   "img_near": 0.0348,
+   "img_collage": 0.0327,
+   "Breed2": 0.0314,
+   "img_pet_prob": 0.0306,
+   "img_blur": 0.0293,
+   "Fee": 0.0263,
+   "Quantity": 0.0243,
+   "desc_words": 0.0241,
+   "Gender": 0.024,
+   "img_occlusion": 0.0236,
+   "img_eyes": 0.0231,
+   "img_focus": 0.0228,
+   "img_face": 0.0219,
+   "pure_breed": 0.0207,
+   "Type": 0.0175,
+   "Color1": 0.0172,
    "Vaccinated": 0.0146,
-   "Dewormed": 0.013,
-   "Color3": 0.0099,
-   "has_name": 0.0034,
-   "Health": 0.0024,
-   "n_colors": 0.0024,
-   "VideoAmt": 0.0021
+   "MaturitySize": 0.0131,
+   "Dewormed": 0.0131,
+   "Color2": 0.0113,
+   "FurLength": 0.0089,
+   "Color3": 0.0085,
+   "VideoAmt": 0.0034,
+   "n_colors": 0.0025,
+   "Health": 0.002,
+   "has_name": 0.0019
   },
   "text_words_faster": {
    "bottle": -1.386,
@@ -190,19 +330,9 @@
    "experience": -0.957,
    "miss": -0.954,
    "kiki": -0.937,
-   "intetested": -0.916,
-   "cuteness": -0.91,
-   "hands": -0.899,
-   "dob": -0.892,
-   "adopted": -0.875,
-   "does": -0.874
+   "intetested": -0.916
   },
   "text_words_slower": {
-   "mocha": 0.839,
-   "homeless": 0.841,
-   "recovered": 0.844,
-   "partner": 0.853,
-   "rd": 0.854,
    "r": 0.861,
    "caught": 0.865,
    "msg": 0.868,
@@ -282,11 +412,58 @@
    }
   ]
  },
+ "finetune": {
+  "model": "efficientnet_b0.ra_in1k",
+  "epochs": 6,
+  "elapsed_sec": 275.7,
+  "frozen_fold0_rmse": 18.7386,
+  "finetuned_fold0_rmse": 19.4443,
+  "rmse_gain": -0.7057,
+  "history": [
+   {
+    "epoch": 1,
+    "train_bce": 0.65672,
+    "val_rmse": 19.4443,
+    "val_spearman": 0.3338
+   },
+   {
+    "epoch": 2,
+    "train_bce": 0.6245,
+    "val_rmse": 20.0548,
+    "val_spearman": 0.3536
+   },
+   {
+    "epoch": 3,
+    "train_bce": 0.59853,
+    "val_rmse": 20.2869,
+    "val_spearman": 0.344
+   },
+   {
+    "epoch": 4,
+    "train_bce": 0.58423,
+    "val_rmse": 20.1678,
+    "val_spearman": 0.3529
+   },
+   {
+    "epoch": 5,
+    "train_bce": 0.57843,
+    "val_rmse": 20.0375,
+    "val_spearman": 0.3495
+   },
+   {
+    "epoch": 6,
+    "train_bce": 0.57676,
+    "val_rmse": 20.032,
+    "val_spearman": 0.3446
+   }
+  ],
+  "promoted_to_prod": false
+ },
  "fraud": {
-  "note": "Synthetic benchmark (25,000 events). Real deployment should recalibrate on live logs.",
-  "n_train": 18750,
-  "n_test": 6250,
-  "abuse_rate": 0.1475,
+  "note": "Noisy overlapping synthetic benchmark (30,000 events, ~6.5% abuse, 35% stealth bots). Real deployment must recalibrate on live logs and pair with edge rate limiting (e.g., Cloudflare Turnstile/WAF).",
+  "n_train": 22500,
+  "n_test": 7500,
+  "abuse_rate": 0.0646,
   "features": [
    "amount_rm",
    "dwell_sec",
@@ -299,25 +476,40 @@
    "scroll_depth",
    "share_click_ratio"
   ],
+  "lgb_best_threshold": 0.47,
   "rule_baseline": {
-   "roc_auc": 0.98,
-   "pr_auc": 0.9261,
-   "f1": 0.8761,
-   "viral_fpr": 0.0881
+   "roc_auc": 0.8851,
+   "pr_auc": 0.439,
+   "f1": 0.4629,
+   "precision_at_5pct": 0.5067,
+   "recall_at_2pct_viral_fpr": 0.25,
+   "viral_fpr": 0.4088
   },
   "isolation_forest": {
-   "roc_auc": 0.9529,
-   "pr_auc": 0.7601,
-   "f1": 0.6884,
-   "viral_fpr": 0.0069
+   "roc_auc": 0.7978,
+   "pr_auc": 0.3517,
+   "f1": 0.3696,
+   "precision_at_5pct": 0.4133,
+   "recall_at_2pct_viral_fpr": 0.3347,
+   "viral_fpr": 0.0282
   },
   "lightgbm": {
-   "roc_auc": 1.0,
-   "pr_auc": 0.9999,
-   "f1": 0.9973,
-   "viral_fpr": 0.0035
+   "roc_auc": 0.9814,
+   "pr_auc": 0.8568,
+   "f1": 0.7614,
+   "precision_at_5pct": 0.872,
+   "recall_at_2pct_viral_fpr": 0.6095,
+   "viral_fpr": 0.0442
   },
-  "best_iteration": 169
+  "lightgbm_tuned": {
+   "roc_auc": 0.9814,
+   "pr_auc": 0.8568,
+   "f1": 0.7689,
+   "precision_at_5pct": 0.872,
+   "recall_at_2pct_viral_fpr": 0.6095,
+   "viral_fpr": 0.0509
+  },
+  "best_iteration": 391
  },
  "onnx": {
   "backbone": "efficientnet_b0",

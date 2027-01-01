@@ -1,8 +1,8 @@
 {
-  "note": "Synthetic benchmark (25,000 events). Real deployment should recalibrate on live logs.",
-  "n_train": 18750,
-  "n_test": 6250,
-  "abuse_rate": 0.1475,
+  "note": "Noisy overlapping synthetic benchmark (30,000 events, ~6.5% abuse, 35% stealth bots). Real deployment must recalibrate on live logs and pair with edge rate limiting (e.g., Cloudflare Turnstile/WAF).",
+  "n_train": 22500,
+  "n_test": 7500,
+  "abuse_rate": 0.0646,
   "features": [
     "amount_rm",
     "dwell_sec",
@@ -15,23 +15,38 @@
     "scroll_depth",
     "share_click_ratio"
   ],
+  "lgb_best_threshold": 0.47,
   "rule_baseline": {
-    "roc_auc": 0.98,
-    "pr_auc": 0.9261,
-    "f1": 0.8761,
-    "viral_fpr": 0.0881
+    "roc_auc": 0.8851,
+    "pr_auc": 0.439,
+    "f1": 0.4629,
+    "precision_at_5pct": 0.5067,
+    "recall_at_2pct_viral_fpr": 0.25,
+    "viral_fpr": 0.4088
   },
   "isolation_forest": {
-    "roc_auc": 0.9529,
-    "pr_auc": 0.7601,
-    "f1": 0.6884,
-    "viral_fpr": 0.0069
+    "roc_auc": 0.7978,
+    "pr_auc": 0.3517,
+    "f1": 0.3696,
+    "precision_at_5pct": 0.4133,
+    "recall_at_2pct_viral_fpr": 0.3347,
+    "viral_fpr": 0.0282
   },
   "lightgbm": {
-    "roc_auc": 1.0,
-    "pr_auc": 0.9999,
-    "f1": 0.9973,
-    "viral_fpr": 0.0035
+    "roc_auc": 0.9814,
+    "pr_auc": 0.8568,
+    "f1": 0.7614,
+    "precision_at_5pct": 0.872,
+    "recall_at_2pct_viral_fpr": 0.6095,
+    "viral_fpr": 0.0442
   },
-  "best_iteration": 169
+  "lightgbm_tuned": {
+    "roc_auc": 0.9814,
+    "pr_auc": 0.8568,
+    "f1": 0.7689,
+    "precision_at_5pct": 0.872,
+    "recall_at_2pct_viral_fpr": 0.6095,
+    "viral_fpr": 0.0509
+  },
+  "best_iteration": 391
 }

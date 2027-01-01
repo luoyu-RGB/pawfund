@@ -10,8 +10,10 @@ const tm: TextModel = JSON.parse(readFileSync(new URL("web/public/models/text_mo
 const golden = JSON.parse(readFileSync(new URL("artifacts/golden_adoption.json", root), "utf8"));
 
 let maxP = 0, maxT = 0;
-golden.rows.forEach((rec: Record<string, number>, i: number) => {
-  const p = predictProba(gbm, rowFromRecord(gbm, rec));
+golden.rows.forEach((rec: Record<string, number | null>, i: number) => {
+  const clean: Record<string, number> = {};
+  for (const [k, v] of Object.entries(rec)) clean[k] = v === null ? NaN : v;
+  const p = predictProba(gbm, rowFromRecord(gbm, clean));
   p.forEach((v, k) => { maxP = Math.max(maxP, Math.abs(v - golden.proba[i][k])); });
   const t = scoreText(tm, golden.texts[i]).score;
   maxT = Math.max(maxT, Math.abs(t - golden.text_scores[i]));

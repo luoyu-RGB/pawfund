@@ -10,6 +10,7 @@ bundle = {}
 for key, fname in [
     ("adoption", "adoption_report.json"),
     ("photo", "photo_report.json"),
+    ("finetune", "finetune_report.json"),
     ("fraud", "fraud_report.json"),
     ("onnx", "onnx_meta.json"),
 ]:
