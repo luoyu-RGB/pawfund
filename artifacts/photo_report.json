@@ -1,0 +1,57 @@
+{
+  "n_paw": 9912,
+  "baseline_mean_rmse": 20.591,
+  "selected_backbone": "efficientnet_b0",
+  "backbones": [
+    {
+      "backbone": "efficientnet_b0",
+      "embed_dim": 1280,
+      "paw_alpha": 3000.0,
+      "paw_rmse": 18.6856,
+      "paw_spearman": 0.3696,
+      "mean_flag_auc": 0.8438,
+      "flag_aucs": {
+        "focus": 0.872,
+        "eyes": 0.7654,
+        "face": 0.8287,
+        "near": 0.9092,
+        "action": 0.598,
+        "accessory": 0.8058,
+        "group": 0.8718,
+        "collage": 0.9673,
+        "human": 0.9395,
+        "occlusion": 0.907,
+        "info": 0.9208,
+        "blur": 0.7399
+      },
+      "species_auc": 0.9973,
+      "pet_prob_paw_median": 0.7424,
+      "pet_prob_ad_median": 0.7644
+    },
+    {
+      "backbone": "mobilenetv3_large_100",
+      "embed_dim": 1280,
+      "paw_alpha": 3000.0,
+      "paw_rmse": 18.7979,
+      "paw_spearman": 0.3602,
+      "mean_flag_auc": 0.8478,
+      "flag_aucs": {
+        "focus": 0.8671,
+        "eyes": 0.7554,
+        "face": 0.8005,
+        "near": 0.9065,
+        "action": 0.6718,
+        "accessory": 0.8012,
+        "group": 0.8556,
+        "collage": 0.9786,
+        "human": 0.9488,
+        "occlusion": 0.9112,
+        "info": 0.9327,
+        "blur": 0.7445
+      },
+      "species_auc": 0.9966,
+      "pet_prob_paw_median": 0.7396,
+      "pet_prob_ad_median": 0.756
+    }
+  ]
+}

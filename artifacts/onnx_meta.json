@@ -1,0 +1,8 @@
+{
+  "backbone": "efficientnet_b0",
+  "timm_id": "efficientnet_b0.ra_in1k",
+  "file": "photo_backbone.onnx",
+  "size_mb": 20.15,
+  "max_embed_diff": 1.1324882507324219e-06,
+  "max_pet_prob_diff": 0.0
+}

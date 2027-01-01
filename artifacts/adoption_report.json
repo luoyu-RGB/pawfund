@@ -1,0 +1,226 @@
+{
+ "baseline_prior": {
+  "qwk_argmax": 0.0,
+  "logloss": 1.4654,
+  "accuracy": 0.2799,
+  "mae_days": 49.84,
+  "spearman_days": NaN
+ },
+ "baseline_logreg": {
+  "qwk_argmax": 0.2309,
+  "logloss": 1.3974,
+  "accuracy": 0.3695,
+  "mae_days": 48.22,
+  "spearman_days": 0.273
+ },
+ "lightgbm": {
+  "qwk_argmax": 0.3344,
+  "logloss": 1.3445,
+  "accuracy": 0.4003,
+  "mae_days": 44.83,
+  "spearman_days": 0.3991,
+  "qwk_thresholded": 0.3939,
+  "thresholds": [
+   1.6899,
+   2.2095,
+   2.4909,
+   2.8746
+  ]
+ },
+ "confusion_matrix": [
+  [
+   0,
+   158,
+   98,
+   27,
+   127
+  ],
+  [
+   0,
+   974,
+   1174,
+   192,
+   750
+  ],
+  [
+   1,
+   791,
+   1641,
+   449,
+   1155
+  ],
+  [
+   1,
+   466,
+   1208,
+   533,
+   1051
+  ],
+  [
+   1,
+   352,
+   711,
+   280,
+   2853
+  ]
+ ],
+ "best_iters": [
+  133,
+  93,
+  92,
+  154,
+  127
+ ],
+ "n_rows": 14993,
+ "n_rescuers": 5595,
+ "features": [
+  "Type",
+  "Age",
+  "Breed1",
+  "Breed2",
+  "Gender",
+  "Color1",
+  "Color2",
+  "Color3",
+  "MaturitySize",
+  "FurLength",
+  "Vaccinated",
+  "Dewormed",
+  "Sterilized",
+  "Health",
+  "Quantity",
+  "Fee",
+  "PhotoAmt",
+  "VideoAmt",
+  "pure_breed",
+  "has_name",
+  "desc_len",
+  "desc_words",
+  "n_colors",
+  "rescuer_listings",
+  "text_score"
+ ],
+ "days_calibration": [
+  {
+   "pred": 30.0,
+   "true": 27.3
+  },
+  {
+   "pred": 36.8,
+   "true": 35.2
+  },
+  {
+   "pred": 41.4,
+   "true": 37.2
+  },
+  {
+   "pred": 46.3,
+   "true": 44.1
+  },
+  {
+   "pred": 52.1,
+   "true": 51.3
+  },
+  {
+   "pred": 58.9,
+   "true": 62.9
+  },
+  {
+   "pred": 67.0,
+   "true": 69.4
+  },
+  {
+   "pred": 76.9,
+   "true": 79.3
+  },
+  {
+   "pred": 89.5,
+   "true": 93.1
+  },
+  {
+   "pred": 108.3,
+   "true": 110.1
+  }
+ ],
+ "feature_importance_gain": {
+  "rescuer_listings": 0.1744,
+  "Age": 0.1313,
+  "text_score": 0.1052,
+  "Breed1": 0.0963,
+  "desc_len": 0.0822,
+  "PhotoAmt": 0.0716,
+  "desc_words": 0.0668,
+  "Sterilized": 0.0399,
+  "Breed2": 0.0236,
+  "Color1": 0.0231,
+  "Fee": 0.0215,
+  "Quantity": 0.0213,
+  "Color2": 0.0177,
+  "Gender": 0.0173,
+  "FurLength": 0.0151,
+  "Type": 0.015,
+  "MaturitySize": 0.0149,
+  "pure_breed": 0.0148,
+  "Vaccinated": 0.0146,
+  "Dewormed": 0.013,
+  "Color3": 0.0099,
+  "has_name": 0.0034,
+  "Health": 0.0024,
+  "n_colors": 0.0024,
+  "VideoAmt": 0.0021
+ },
+ "text_words_faster": {
+  "bottle": -1.386,
+  "posting": -1.367,
+  "poodle": -1.237,
+  "fluffy": -1.232,
+  "yesterday": -1.214,
+  "profile": -1.126,
+  "dsh": -1.122,
+  "pure": -1.1,
+  "mths": -1.038,
+  "wish": -1.035,
+  "semi": -1.032,
+  "travel": -1.031,
+  "email": -1.03,
+  "eating": -1.025,
+  "utama": -0.97,
+  "tzu": -0.963,
+  "experience": -0.957,
+  "miss": -0.954,
+  "kiki": -0.937,
+  "intetested": -0.916,
+  "cuteness": -0.91,
+  "hands": -0.899,
+  "dob": -0.892,
+  "adopted": -0.875,
+  "does": -0.874
+ },
+ "text_words_slower": {
+  "mocha": 0.839,
+  "homeless": 0.841,
+  "recovered": 0.844,
+  "partner": 0.853,
+  "rd": 0.854,
+  "r": 0.861,
+  "caught": 0.865,
+  "msg": 0.868,
+  "months": 0.876,
+  "spayed": 0.879,
+  "ill": 0.888,
+  "support": 0.89,
+  "feline": 0.891,
+  "ipoh": 0.9,
+  "security": 0.905,
+  "facebook": 0.921,
+  "money": 0.928,
+  "elderly": 0.936,
+  "affection": 0.94,
+  "close": 0.949,
+  "doggie": 0.952,
+  "page": 1.019,
+  "whatsapp": 1.032,
+  "dogs": 1.05,
+  "farm": 1.103
+ }
+}
