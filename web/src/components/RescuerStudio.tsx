@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CoreAssets } from "../ml/engine";
-import { analyzePhoto } from "../ml/engine";
+import { analyzePhotoFull } from "../ml/engine";
 import { predictProba, rowFromRecord } from "../ml/gbm";
 import { scoreText, tokenize } from "../ml/text";
 import { estimateGoal, SPEED_DAYS, SPEED_LABELS } from "../ml/cost";
@@ -13,6 +13,9 @@ interface Props {
   embedMode?: boolean;
 }
 
+const clamp = (v: number, lo: number, hi: number) =>
+  Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo;
+
 export default function RescuerStudio({ assets, embedMode = false }: Props) {
   const samplePets = assets.catalog.slice(0, 3);
   const [name, setName] = useState("Milo");
@@ -24,7 +27,7 @@ export default function RescuerStudio({ assets, embedMode = false }: Props) {
   const [color1, setColor1] = useState(2);
   const [color2, setColor2] = useState(7);
   const [color3, setColor3] = useState(0);
-  const [stateId, setStateId] = useState(41326); // Selangor default
+  const [stateId, setStateId] = useState(41326);
   const [maturitySize, setMaturitySize] = useState(2);
   const [furLength, setFurLength] = useState(1);
   const [vaccinated, setVaccinated] = useState(2);
@@ -46,6 +49,7 @@ export default function RescuerStudio({ assets, embedMode = false }: Props) {
   const [photoStatus, setPhotoStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [photoResult, setPhotoResult] = useState<PhotoAnalysis | null>(null);
+  const [visionMs, setVisionMs] = useState<number | null>(null);
   const [sampleImagePath, setSampleImagePath] = useState<string | null>(samplePets[0]?.image ?? null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -81,9 +85,10 @@ export default function RescuerStudio({ assets, embedMode = false }: Props) {
           if (!resp.ok) throw new Error("Could not load sample image");
           src = await resp.blob();
         }
-        const res = await analyzePhoto(src);
+        const { analysis, latencyMs } = await analyzePhotoFull(src);
         if (!cancelled) {
-          setPhotoResult(res);
+          setPhotoResult(analysis);
+          setVisionMs(latencyMs);
           setPhotoStatus("ready");
         }
       } catch (e) {
@@ -99,6 +104,11 @@ export default function RescuerStudio({ assets, embedMode = false }: Props) {
 
   function handleFile(file: File | undefined) {
     if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setPhotoStatus("error");
+      setPhotoError("Unsupported file type — please upload a JPG, PNG, or WebP image.");
+      return;
+    }
     setPhotoBlob(file);
     setSampleImagePath(null);
     setPhotoUrl(URL.createObjectURL(file));
@@ -109,12 +119,22 @@ export default function RescuerStudio({ assets, embedMode = false }: Props) {
     setPhotoUrl(p.image);
     setSampleImagePath(p.image);
     setName(p.name);
-    setType(p.type === 1 ? 1 : 2);
+    const sp = p.type === 1 ? 1 : 2;
+    setType(sp);
     setAge(p.age_months);
+    if (p.breed_id) setBreed1(p.breed_id);
+    else setBreed1(sp === 1 ? 307 : 266);
+    setBreed2(0);
+    setGender(p.gender || 1);
+    if (p.color1) setColor1(p.color1);
+    if (p.fur_length) setFurLength(p.fur_length);
+    if (p.maturity_size) setMaturitySize(p.maturity_size);
+    if (p.state_id) setStateId(p.state_id);
     setVaccinated(p.vaccinated);
     setDewormed(p.dewormed);
     setSterilized(p.sterilized);
     setHealth(p.health);
+    setFee(p.fee ?? 0);
     setPhotoAmt(Math.max(1, p.photo_amt));
     setDescription(p.description);
     setRaisedRm(Math.min(p.raised_rm, p.goal_rm));
@@ -126,7 +146,9 @@ export default function RescuerStudio({ assets, embedMode = false }: Props) {
     [assets.textModel, description]
   );
 
-  // Build record (missing image features pass as NaN — LightGBM handles natively!)
+  // Non-pet image safety guard: if petProb < 0.20, fall back to NaN for vision features!
+  const isNonPet = Boolean(photoResult && photoResult.petProb < 0.2);
+
   const baseRecord = useMemo(() => {
     const cleanName = name.trim().toLowerCase();
     const hasName = !["", "no name", "no name yet", "unknown", "nameless"].includes(cleanName) ? 1 : 0;
@@ -134,7 +156,7 @@ export default function RescuerStudio({ assets, embedMode = false }: Props) {
     const nColors = (color1 > 0 ? 1 : 0) + (color2 > 0 ? 1 : 0) + (color3 > 0 ? 1 : 0);
     const rec: Record<string, number> = {
       Type: type,
-      Age: Math.max(0, age),
+      Age: clamp(age, 0, 240),
       Breed1: breed1,
       Breed2: breed2,
       Gender: gender,
@@ -148,19 +170,19 @@ export default function RescuerStudio({ assets, embedMode = false }: Props) {
       Dewormed: dewormed,
       Sterilized: sterilized,
       Health: health,
-      Quantity: Math.max(1, quantity),
-      Fee: Math.max(0, fee),
-      PhotoAmt: Math.max(0, photoAmt),
-      VideoAmt: Math.max(0, videoAmt),
+      Quantity: clamp(quantity, 1, 20),
+      Fee: clamp(fee, 0, 3000),
+      PhotoAmt: clamp(photoAmt, 0, 30),
+      VideoAmt: clamp(videoAmt, 0, 10),
       pure_breed: pureBreed,
       has_name: hasName,
       desc_len: description.length,
       desc_words: tokenize(description).length,
       n_colors: nColors,
-      rescuer_listings: Math.max(1, rescuerListings),
+      rescuer_listings: clamp(rescuerListings, 1, 500),
       text_score: textAnalysis.score,
     };
-    if (photoResult) {
+    if (photoResult && !isNonPet) {
       rec.img_paw_score = photoResult.pawScore;
       rec.img_pet_prob = photoResult.petProb;
       rec.img_focus = photoResult.flags.focus ?? NaN;
@@ -175,28 +197,43 @@ export default function RescuerStudio({ assets, embedMode = false }: Props) {
   }, [
     name, type, age, breed1, breed2, gender, color1, color2, color3, stateId,
     maturitySize, furLength, vaccinated, dewormed, sterilized, health, quantity, fee,
-    photoAmt, videoAmt, rescuerListings, description, textAnalysis.score, photoResult,
+    photoAmt, videoAmt, rescuerListings, description, textAnalysis.score, photoResult, isNonPet,
   ]);
 
-  const proba = useMemo(
-    () => predictProba(assets.adoptionModel, rowFromRecord(assets.adoptionModel, baseRecord)),
-    [assets.adoptionModel, baseRecord]
-  );
+  const { proba, gbmMs } = useMemo(() => {
+    const t0 = performance.now();
+    const p = predictProba(assets.adoptionModel, rowFromRecord(assets.adoptionModel, baseRecord));
+    return { proba: p, gbmMs: Math.round((performance.now() - t0) * 100) / 100 };
+  }, [assets.adoptionModel, baseRecord]);
 
   const goal = useMemo(
     () => estimateGoal(proba, { type, vaccinated, dewormed, sterilized, health }),
     [proba, type, vaccinated, dewormed, sterilized, health]
   );
 
-  // REAL What-If Counterfactual Simulator (runs live LightGBM on modified inputs!)
+  // REAL What-If Counterfactual Simulator (live LightGBM including photo quality!)
   const whatIfs = useMemo(() => {
     const expDaysOf = (rec: Record<string, number>) => {
       const p = predictProba(assets.adoptionModel, rowFromRecord(assets.adoptionModel, rec));
       return p.reduce((s, v, i) => s + v * SPEED_DAYS[i], 0);
     };
     const baseD = goal.expectedDays;
-    const out: { label: string; deltaDays: number; detail: string; apply: () => void }[] = [];
+    const out: { label: string; deltaDays: number; detail: string; apply?: () => void }[] = [];
 
+    if (photoResult && !isNonPet && photoResult.pawScore < 72) {
+      const d = expDaysOf({
+        ...baseRecord,
+        img_paw_score: Math.min(85, photoResult.pawScore + 22),
+        img_eyes: Math.max(0.88, photoResult.flags.eyes ?? 0.88),
+        img_face: Math.max(0.92, photoResult.flags.face ?? 0.92),
+        img_blur: Math.min(0.05, photoResult.flags.blur ?? 0.05),
+      });
+      out.push({
+        label: `Retake brighter portrait (Pawpularity ${Math.round(photoResult.pawScore)} → ${Math.min(85, Math.round(photoResult.pawScore + 22))})`,
+        deltaDays: Math.round((d - baseD) * 10) / 10,
+        detail: "Simulated using our multimodal vision-to-adoption model (clear eyes, low blur).",
+      });
+    }
     if (photoAmt < 6) {
       const target = Math.min(10, photoAmt + 3);
       const d = expDaysOf({ ...baseRecord, PhotoAmt: target });
@@ -228,13 +265,13 @@ export default function RescuerStudio({ assets, embedMode = false }: Props) {
       });
     }
     return out;
-  }, [assets.adoptionModel, assets.textModel, baseRecord, goal.expectedDays, photoAmt, vaccinated, sterilized, dewormed, description]);
+  }, [assets.adoptionModel, assets.textModel, baseRecord, goal.expectedDays, photoResult, isNonPet, photoAmt, vaccinated, sterilized, dewormed, description]);
 
   function getShareUrl() {
     return buildShareUrl({
       name: name || "Rescue Pet",
       type,
-      age,
+      age: clamp(age, 0, 240),
       breed: breedLabel,
       description,
       vaccinated,
@@ -247,15 +284,14 @@ export default function RescuerStudio({ assets, embedMode = false }: Props) {
       goalRm: goal.goalRm,
       goalUsd: goal.goalUsd,
       raisedRm,
-      pawScore: photoResult ? Math.round(photoResult.pawScore) : null,
+      pawScore: photoResult && !isNonPet ? Math.round(photoResult.pawScore) : null,
       tiers: goal.suggestedTiers,
       sampleImage: sampleImagePath,
     });
   }
 
   function copyShareLink() {
-    const url = getShareUrl();
-    navigator.clipboard?.writeText(url).catch(() => {});
+    navigator.clipboard?.writeText(getShareUrl()).catch(() => {});
     setCopiedMsg("Shareable link copied! Anyone opening it sees this exact campaign.");
     setTimeout(() => setCopiedMsg(null), 2600);
   }
@@ -266,12 +302,12 @@ export default function RescuerStudio({ assets, embedMode = false }: Props) {
       const url = await renderPosterDataUrl({
         name: name || "Rescue Pet",
         speciesLabel: type === 1 ? "Dog" : "Cat",
-        ageMonths: age,
+        ageMonths: clamp(age, 0, 240),
         breedLabel,
         description,
         photoUrl,
         goal,
-        pawScore: photoResult ? photoResult.pawScore : null,
+        pawScore: photoResult && !isNonPet ? photoResult.pawScore : null,
         vaccinated,
         sterilized,
         health,
@@ -330,42 +366,27 @@ export default function RescuerStudio({ assets, embedMode = false }: Props) {
             )}
             <div className="chips" style={{ marginTop: 10 }}>
               <span className="chip accent">{type === 1 ? "Dog" : "Cat"}</span>
-              <span className="chip">{age} mo</span>
+              <span className="chip">{clamp(age, 0, 240)} mo</span>
               <span className="chip">{breedLabel}</span>
               <span className="chip">{vaccinated === 1 ? "Vaccinated" : "Needs vaccine"}</span>
               <span className="chip">{sterilized === 1 ? "Sterilized" : "Needs neuter/spay"}</span>
-              {photoResult && <span className="chip good">Photo: {Math.round(photoResult.pawScore)}/100</span>}
+              {photoResult && !isNonPet && <span className="chip good">Photo: {Math.round(photoResult.pawScore)}/100</span>}
             </div>
           </div>
           <div>
             <h2 style={{ fontSize: 26, marginTop: 0 }}>Sponsor {name || "this rescue pet"}</h2>
             <p style={{ fontSize: 14, color: "var(--ink)", marginTop: 6 }}>{description}</p>
             <div className="kpi-row" style={{ marginTop: 14 }}>
-              <div className="kpi">
-                <div className="label">Raised</div>
-                <div className="value">RM {raisedRm}</div>
-                <div className="hint">{pct}% of goal</div>
-              </div>
-              <div className="kpi">
-                <div className="label">Target Goal</div>
-                <div className="value">RM {goal.goalRm}</div>
-                <div className="hint">≈ ${goal.goalUsd} USD</div>
-              </div>
-              <div className="kpi">
-                <div className="label">Est. Stay</div>
-                <div className="value">{Math.round(goal.expectedDays)}d</div>
-                <div className="hint">IQR {goal.lowDays}–{goal.highDays}d</div>
-              </div>
+              <div className="kpi"><div className="label">Raised</div><div className="value">RM {raisedRm}</div><div className="hint">{pct}% of goal</div></div>
+              <div className="kpi"><div className="label">Target Goal</div><div className="value">RM {goal.goalRm}</div><div className="hint">≈ ${goal.goalUsd} USD</div></div>
+              <div className="kpi"><div className="label">Est. Stay</div><div className="value">{Math.round(goal.expectedDays)}d</div><div className="hint">IQR {goal.lowDays}–{goal.highDays}d</div></div>
             </div>
-            <div className="progress" style={{ height: 12 }}>
-              <div style={{ width: `${pct}%` }} />
-            </div>
+            <div className="progress" style={{ height: 12 }}><div style={{ width: `${pct}%` }} /></div>
             <h3>Choose a sponsorship tier (simulated checkout)</h3>
             <div className="tier-row">
               {goal.suggestedTiers.map((t) => (
                 <button key={t.amountRm} className="tier" onClick={() => simulateDonate(t.amountRm)}>
-                  <strong>RM {t.amountRm}</strong>
-                  <span>{t.label}</span>
+                  <strong>RM {t.amountRm}</strong><span>{t.label}</span>
                 </button>
               ))}
             </div>
@@ -413,7 +434,7 @@ export default function RescuerStudio({ assets, embedMode = false }: Props) {
         <div className="form-grid">
           <div className="field">
             <label>Pet name</label>
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Milo" />
+            <input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder="e.g. Milo" />
           </div>
           <div className="field">
             <label>Species</label>
@@ -424,7 +445,7 @@ export default function RescuerStudio({ assets, embedMode = false }: Props) {
           </div>
           <div className="field">
             <label>Age (months)</label>
-            <input type="number" min={0} max={240} value={age} onChange={(e) => setAge(Number(e.target.value))} />
+            <input type="number" min={0} max={240} value={age} onChange={(e) => setAge(clamp(Number(e.target.value), 0, 240))} />
           </div>
           <div className="field">
             <label>Primary breed</label>
@@ -503,19 +524,19 @@ export default function RescuerStudio({ assets, embedMode = false }: Props) {
           </div>
           <div className="field">
             <label>Photos on listing</label>
-            <input type="number" min={0} max={30} value={photoAmt} onChange={(e) => setPhotoAmt(Number(e.target.value))} />
+            <input type="number" min={0} max={30} value={photoAmt} onChange={(e) => setPhotoAmt(clamp(Number(e.target.value), 0, 30))} />
           </div>
           <div className="field">
             <label>Adoption fee (RM)</label>
-            <input type="number" min={0} max={2000} value={fee} onChange={(e) => setFee(Number(e.target.value))} />
+            <input type="number" min={0} max={3000} value={fee} onChange={(e) => setFee(clamp(Number(e.target.value), 0, 3000))} />
           </div>
           <div className="field">
             <label>Shelter active listings</label>
-            <input type="number" min={1} max={500} value={rescuerListings} onChange={(e) => setRescuerListings(Number(e.target.value))} />
+            <input type="number" min={1} max={500} value={rescuerListings} onChange={(e) => setRescuerListings(clamp(Number(e.target.value), 1, 500))} />
           </div>
           <div className="field full">
             <label>Story / description ({description.length} chars)</label>
-            <textarea value={description} onChange={(e) => setDescription(e.target.value)} />
+            <textarea value={description} maxLength={2000} onChange={(e) => setDescription(e.target.value)} />
           </div>
         </div>
         <input type="hidden" value={`${color2}-${color3}-${videoAmt}-${quantity}`} readOnly onChange={() => { setColor2(0); setColor3(0); setVideoAmt(0); setQuantity(1); }} />
@@ -538,8 +559,18 @@ export default function RescuerStudio({ assets, embedMode = false }: Props) {
               </button>
             </div>
           </div>
-          <p className="sub">LightGBM multimodal adoption-speed model + TF-IDF ridge text scorer running in pure TypeScript.</p>
+          <div className="chips" style={{ margin: "6px 0 12px" }}>
+            <span className="chip accent">LightGBM: {gbmMs} ms</span>
+            {visionMs !== null && <span className="chip accent">ONNX Vision: {visionMs} ms</span>}
+            <span className="chip good">Server Cost: $0.00</span>
+          </div>
           {copiedMsg && <div className="banner">{copiedMsg}</div>}
+          {isNonPet && (
+            <div className="tip high">
+              <strong>Non-pet image detected ({Math.round((photoResult?.petProb ?? 0) * 100)}% pet confidence)</strong>
+              Safely excluded visual features from the adoption forecast so non-pet photos never skew the fundraising goal.
+            </div>
+          )}
 
           <div className="kpi-row">
             <div className="kpi">
@@ -554,9 +585,9 @@ export default function RescuerStudio({ assets, embedMode = false }: Props) {
             </div>
             <div className="kpi">
               <div className="label">Photo Appeal</div>
-              <div className="value">{photoResult ? `${Math.round(photoResult.pawScore)}` : "—"}</div>
+              <div className="value">{photoResult && !isNonPet ? `${Math.round(photoResult.pawScore)}` : "—"}</div>
               <div className="hint">
-                {photoStatus === "loading" ? "Running ONNX…" : photoStatus === "ready" ? "Pawpularity / 100" : "Model pending"}
+                {isNonPet ? "Non-pet guard active" : photoStatus === "loading" ? "Running ONNX…" : photoStatus === "ready" ? "Pawpularity / 100" : "Model pending"}
               </div>
             </div>
           </div>
@@ -576,7 +607,7 @@ export default function RescuerStudio({ assets, embedMode = false }: Props) {
 
           {whatIfs.length > 0 && (
             <>
-              <h3>What-If Counterfactual Simulator (live model)</h3>
+              <h3>What-If Counterfactual Simulator (live multimodal model)</h3>
               <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
                 {whatIfs.map((w) => (
                   <div key={w.label} className="tip ok" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, margin: 0 }}>
@@ -589,7 +620,7 @@ export default function RescuerStudio({ assets, embedMode = false }: Props) {
                       </strong>
                       <span style={{ fontSize: 12, color: "var(--muted)" }}>{w.detail}</span>
                     </div>
-                    <button type="button" className="btn btn-secondary btn-sm" onClick={w.apply}>Apply</button>
+                    {w.apply && <button type="button" className="btn btn-secondary btn-sm" onClick={w.apply}>Apply</button>}
                   </div>
                 ))}
               </div>

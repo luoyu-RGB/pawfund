@@ -4,13 +4,19 @@ export interface CatalogPet {
   name: string;
   type: number; // 1 dog, 2 cat
   breed: string;
+  breed_id?: number;
   age_months: number;
   gender: number;
+  color1?: number;
+  fur_length?: number;
+  maturity_size?: number;
   state: string;
+  state_id?: number;
   vaccinated: number;
   dewormed: number;
   sterilized: number;
   health: number;
+  fee?: number;
   photo_amt: number;
   description: string;
   image: string;
@@ -60,7 +66,6 @@ export function rankPets(pets: CatalogPet[], prefs: DonorPrefs): RankedPet[] {
         score = gapUrgency * 0.7 + urgency * 0.3;
         reason = `${Math.round(progress * 100)}% funded — close to goal`;
       } else {
-        // Balanced: prioritize high expected days in care + un-funded share
         score = urgency * 0.55 + (1 - progress) * 0.3 + (p.med_gap_rm > 0 ? 0.15 : 0);
         reason = p.med_gap_rm > 0 ? `Covers RM ${p.med_gap_rm} medical gap` : `Est. ${Math.round(p.exp_days)}d stay`;
       }

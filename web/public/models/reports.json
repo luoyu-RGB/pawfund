@@ -108,8 +108,25 @@
     "accuracy": 0.4136,
     "mae_days": 43.76,
     "spearman_days": 0.4335
+   },
+   {
+    "stage": "+interactions",
+    "n_features": 40,
+    "qwk_argmax": 0.3773,
+    "qwk_thresholded": 0.4279,
+    "thresholds": [
+     1.6611,
+     2.1212,
+     2.5099,
+     2.8382
+    ],
+    "logloss": 1.3273,
+    "accuracy": 0.4139,
+    "mae_days": 43.75,
+    "spearman_days": 0.4331
    }
   ],
+  "ordinal_reg_blend_qwk": 0.4312,
   "selected_stage": "+image",
   "confusion_matrix": [
    [
@@ -510,6 +527,18 @@
    "viral_fpr": 0.0509
   },
   "best_iteration": 391
+ },
+ "twin": {
+  "pca_dim": 32,
+  "explained_variance_ratio": 0.4724,
+  "n_gallery_val": 3000,
+  "n_query_val": 2000,
+  "n_index_pets": 96,
+  "index_size_kb": 941.0,
+  "same_species_p1": 0.9665,
+  "same_species_random": 0.5059,
+  "specific_breed_r5": 0.3359,
+  "specific_breed_r5_random": 0.0441
  },
  "onnx": {
   "backbone": "efficientnet_b0",

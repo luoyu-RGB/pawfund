@@ -60,6 +60,7 @@ export default function ModelsCost({ assets }: Props) {
   const ad = rep?.adoption;
   const ph = rep?.photo;
   const ft = rep?.finetune;
+  const tw = rep?.twin;
   const ox = rep?.onnx;
 
   const shapTop = Object.entries((ad?.shap_mean_abs ?? ad?.feature_importance_gain ?? {}) as Record<string, number>).slice(0, 8);
@@ -235,6 +236,32 @@ export default function ModelsCost({ assets }: Props) {
                 <span style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{v.toFixed(3)}</span>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {tw && (
+        <div className="card">
+          <h2>Shelter Twin Visual Retrieval Validation (PCA-{tw.pca_dim} Cosine Search)</h2>
+          <p className="sub">
+            Evaluated on {tw.n_query_val} disjoint query pets against a {tw.n_gallery_val}-pet gallery using the exact same deployed <code>efficientnet_b0</code> ONNX embeddings (zero extra model download).
+          </p>
+          <div className="kpi-row">
+            <div className="kpi">
+              <div className="label">Same-Species Precision@1</div>
+              <div className="value">{(tw.same_species_p1 * 100).toFixed(1)}%</div>
+              <div className="hint">vs {(tw.same_species_random * 100).toFixed(1)}% random</div>
+            </div>
+            <div className="kpi">
+              <div className="label">Specific-Breed Recall@5</div>
+              <div className="value">{(tw.specific_breed_r5 * 100).toFixed(1)}%</div>
+              <div className="hint">{(tw.specific_breed_r5 / Math.max(0.001, tw.specific_breed_r5_random)).toFixed(1)}× random ({(tw.specific_breed_r5_random * 100).toFixed(1)}%)</div>
+            </div>
+            <div className="kpi">
+              <div className="label">Client Index Footprint</div>
+              <div className="value">{tw.n_index_pets} pets</div>
+              <div className="hint">{tw.index_size_kb} KB lazy JSON</div>
+            </div>
           </div>
         </div>
       )}

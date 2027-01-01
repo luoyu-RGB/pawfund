@@ -1,0 +1,12 @@
+{
+  "pca_dim": 32,
+  "explained_variance_ratio": 0.4724,
+  "n_gallery_val": 3000,
+  "n_query_val": 2000,
+  "n_index_pets": 96,
+  "index_size_kb": 941.0,
+  "same_species_p1": 0.9665,
+  "same_species_random": 0.5059,
+  "specific_breed_r5": 0.3359,
+  "specific_breed_r5_random": 0.0441
+}

@@ -12,6 +12,7 @@ for key, fname in [
     ("photo", "photo_report.json"),
     ("finetune", "finetune_report.json"),
     ("fraud", "fraud_report.json"),
+    ("twin", "twin_report.json"),
     ("onnx", "onnx_meta.json"),
 ]:
     p = ART / fname

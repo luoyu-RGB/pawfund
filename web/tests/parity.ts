@@ -1,8 +1,9 @@
-// Parity test: JS ports must reproduce Python predictions. Run: node web/tests/parity.ts
+// Parity test: JS ports must reproduce Python predictions across all 4 exported models.
 import { readFileSync } from "node:fs";
 import { predictProba, rowFromRecord, type GbmModel } from "../src/ml/gbm.ts";
 import { scoreText, type TextModel } from "../src/ml/text.ts";
 import { scoreEmbedding, type PhotoHeads } from "../src/ml/photo.ts";
+import { findShelterTwins, type TwinIndex } from "../src/ml/twin.ts";
 
 const root = new URL("../../", import.meta.url);
 const gbm: GbmModel = JSON.parse(readFileSync(new URL("web/public/models/adoption_lgbm.json", root), "utf8"));
@@ -37,6 +38,22 @@ gPhoto.feats.forEach((f: number[], i: number) => {
   maxEyes = Math.max(maxEyes, Math.abs((res.flags.eyes ?? 0) - gPhoto.eyes[i]));
 });
 
-console.log(`adoption max|dp|=${maxP.toExponential(2)}  text max|ds|=${maxT.toExponential(2)}  fraud max|dp|=${maxF.toExponential(2)}  paw=${maxPaw.toExponential(2)} blur=${maxBlur.toExponential(2)} eyes=${maxEyes.toExponential(2)}`);
-if (maxP > 1e-3 || maxT > 1e-3 || maxF > 1e-3 || maxPaw > 1e-2 || maxBlur > 1e-3 || maxEyes > 1e-3) { console.error("PARITY FAILED"); process.exit(1); }
+const twinIdx: TwinIndex = JSON.parse(readFileSync(new URL("web/public/models/twin_index.json", root), "utf8"));
+const gTwin = JSON.parse(readFileSync(new URL("artifacts/golden_twin.json", root), "utf8"));
+let maxTwin = 0, twinHits = 0;
+gTwin.embeds.forEach((e: number[], i: number) => {
+  const top = findShelterTwins(Float32Array.from(e), twinIdx, 1).matches[0];
+  if (top.id === gTwin.top_id[i]) twinHits++;
+  maxTwin = Math.max(maxTwin, Math.abs(top.similarity - gTwin.top_sim[i]));
+});
+
+console.log(
+  `adoption=${maxP.toExponential(2)} text=${maxT.toExponential(2)} fraud=${maxF.toExponential(2)} ` +
+  `paw=${maxPaw.toExponential(2)} blur=${maxBlur.toExponential(2)} eyes=${maxEyes.toExponential(2)} ` +
+  `twin_sim=${maxTwin.toExponential(2)} (${twinHits}/${gTwin.embeds.length} exact top1)`
+);
+if (maxP > 1e-3 || maxT > 1e-3 || maxF > 1e-3 || maxPaw > 1e-2 || maxBlur > 1e-3 || maxEyes > 1e-3 || maxTwin > 1e-2) {
+  console.error("PARITY FAILED");
+  process.exit(1);
+}
 console.log("PARITY OK");

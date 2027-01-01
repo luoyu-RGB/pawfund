@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { loadCoreAssets, type CoreAssets } from "./ml/engine";
 import { parseSharedCampaignFromHash, type SharedCampaign } from "./ml/share";
 import RescuerStudio from "./components/RescuerStudio";
+import ShelterTwin from "./components/ShelterTwin";
 import DonorFeed from "./components/DonorFeed";
 import FraudShield from "./components/FraudShield";
 import ModelsCost from "./components/ModelsCost";
 
-type Tab = "studio" | "donor" | "fraud" | "models";
+type Tab = "studio" | "twin" | "donor" | "fraud" | "models";
 
 function SharedCampaignView({
   campaign,
@@ -116,11 +117,12 @@ export default function App() {
             <div className="brand-mark">PF</div>
             <div>
               <h1>PawFund</h1>
-              <p>Browser-side AI fundraising for PetFinder.my, shelters &amp; rescuers</p>
+              <p>Browser-side multimodal AI fundraising for PetFinder.my, shelters &amp; pet owners</p>
             </div>
           </div>
           <nav className="nav">
             <button className={tab === "studio" ? "active" : ""} onClick={() => setTab("studio")}>Rescuer Studio</button>
+            <button className={tab === "twin" ? "active" : ""} onClick={() => setTab("twin")}>★ Shelter Twin</button>
             <button className={tab === "donor" ? "active" : ""} onClick={() => setTab("donor")}>Donor Feed</button>
             <button className={tab === "fraud" ? "active" : ""} onClick={() => setTab("fraud")}>Bot Shield</button>
             <button className={tab === "models" ? "active" : ""} onClick={() => setTab("models")}>Models &amp; Cost</button>
@@ -131,7 +133,7 @@ export default function App() {
       {!embedMode && (
         <div className="banner">
           <span>
-            <strong>100% client-side ML:</strong> Multimodal LightGBM + TF-IDF Ridge + ONNX Vision run right in your browser · <strong>$0.00/mo</strong> server inference cost.
+            <strong>100% client-side ML:</strong> Multimodal LightGBM + ONNX Vision + PCA Cosine Retrieval run in your browser · <strong>$0.00/mo</strong> server cost.
           </span>
           <span style={{ fontSize: 12 }}>Demo uses simulated payments &amp; Kaggle starter data only.</span>
         </div>
@@ -152,6 +154,7 @@ export default function App() {
           ) : (
             <>
               {tab === "studio" && <RescuerStudio assets={assets} />}
+              {tab === "twin" && <ShelterTwin assets={assets} />}
               {tab === "donor" && <DonorFeed assets={assets} />}
               {tab === "fraud" && <FraudShield assets={assets} />}
               {tab === "models" && <ModelsCost assets={assets} />}

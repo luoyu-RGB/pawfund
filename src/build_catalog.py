@@ -1,10 +1,8 @@
 """Build static demo catalog & label maps for the PawFund web app.
 
 Uses ONLY the provided Kaggle starter dataset (zero scraping of PetFinder.my).
-Outputs:
-  web/public/models/labels.json        breed/color/state label lookups
-  web/public/models/catalog.json       24 diverse starter pets for Donor Feed
-  web/public/pets/<PetID>.jpg          resized 360px demo thumbnails
+Includes full form IDs (breed_id, state_id, color1, fur_length, maturity_size)
+so switching sample pets in Rescuer Studio updates every form input accurately.
 """
 import json
 import sys
@@ -15,7 +13,7 @@ import pandas as pd
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
-from common import ART, DATA, WEB_MODELS, SPEED_DAYS, basic_features, find
+from common import ART, DATA, WEB_MODELS, basic_features, find
 
 ROOT = Path(__file__).resolve().parents[1]
 PETS_DIR = ROOT / "web" / "public" / "pets"
@@ -55,15 +53,10 @@ def main():
     img_dir = next(p for p in DATA.rglob("train_images") if p.is_dir() and "adoption" in str(p))
     df["has_img"] = [((img_dir / f"{pid}-1.jpg").exists()) for pid in df["PetID"]]
 
-    # Pick 24 clean, diverse pets (12 dogs, 12 cats) across adoption speeds & ages
     cand = df[df["has_img"] & df["Name"].notna() & (df["desc_len"] >= 100) & (df["desc_len"] <= 600)].copy()
     cand = cand[~cand["Name"].str.lower().isin(["no name", "no name yet", "unknown", "nameless"])]
     cand = cand[cand["Name"].str.match(r"^[A-Za-z][A-Za-z\s\-']{1,18}$")]
-    # Prefer pets with higher photo quality if available
-    if "img_paw_score" in cand.columns:
-        cand["sort_q"] = cand["img_paw_score"].fillna(35)
-    else:
-        cand["sort_q"] = cand["PhotoAmt"]
+    cand["sort_q"] = cand["img_paw_score"].fillna(35) if "img_paw_score" in cand.columns else cand["PhotoAmt"]
 
     picks = []
     for sp_type in [1, 2]:
@@ -85,21 +78,15 @@ def main():
         im.thumbnail((420, 420), Image.BILINEAR)
         im.save(dst, quality=82, optimize=True)
 
-        daily_cost = 12.0 if r.Type == 1 else 7.5  # RM/day shelter estimate
+        daily_cost = 12.0 if r.Type == 1 else 7.5
         med_gap = 0.0
-        if r.Vaccinated != 1:
-            med_gap += 65.0
-        if r.Dewormed != 1:
-            med_gap += 25.0
-        if r.Sterilized != 1:
-            med_gap += 180.0 if r.Type == 1 else 110.0
-        if r.Health == 2:
-            med_gap += 250.0
-        elif r.Health == 3:
-            med_gap += 600.0
+        if r.Vaccinated != 1: med_gap += 65.0
+        if r.Dewormed != 1: med_gap += 25.0
+        if r.Sterilized != 1: med_gap += 180.0 if r.Type == 1 else 110.0
+        if r.Health == 2: med_gap += 250.0
+        elif r.Health == 3: med_gap += 600.0
         exp_days = float(r.exp_days) if not np.isnan(r.exp_days) else 45.0
-        goal_rm = int(round((exp_days * daily_cost + med_gap) / 10.0) * 10)
-        goal_rm = max(80, min(goal_rm, 3500))
+        goal_rm = max(80, min(3500, int(round((exp_days * daily_cost + med_gap) / 10.0) * 10)))
         raised_rm = int(round(goal_rm * rng.uniform(0.12, 0.78) / 5.0) * 5)
 
         catalog.append({
@@ -107,13 +94,19 @@ def main():
             "name": str(r.Name).strip(),
             "type": int(r.Type),
             "breed": breed_map.get(int(r.Breed1), "Mixed Breed"),
+            "breed_id": int(r.Breed1),
             "age_months": int(r.Age),
             "gender": int(r.Gender),
+            "color1": int(r.Color1),
+            "fur_length": int(r.FurLength),
+            "maturity_size": int(r.MaturitySize),
             "state": state_map.get(int(r.State), "Malaysia"),
+            "state_id": int(r.State),
             "vaccinated": int(r.Vaccinated),
             "dewormed": int(r.Dewormed),
             "sterilized": int(r.Sterilized),
             "health": int(r.Health),
+            "fee": int(r.Fee),
             "photo_amt": int(r.PhotoAmt),
             "description": str(r.Description).strip()[:320],
             "image": f"./pets/{r.PetID}.jpg",
@@ -128,7 +121,7 @@ def main():
         })
 
     (WEB_MODELS / "catalog.json").write_text(json.dumps(catalog, indent=1))
-    print(f"labels.json + catalog.json ({len(catalog)} pets) written to {WEB_MODELS}")
+    print(f"labels.json + catalog.json ({len(catalog)} pets with full IDs) written to {WEB_MODELS}")
 
 
 if __name__ == "__main__":

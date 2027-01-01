@@ -5,6 +5,7 @@ import type { PhotoHeads, PhotoAnalysis } from "./photo";
 import { scoreEmbedding } from "./photo";
 import { fileToTensor, IMAGE_SIZE } from "./image";
 import type { CatalogPet } from "./recommend";
+import type { TwinIndex } from "./twin";
 
 export interface LabelData {
   breeds: { id: number; type: number; name: string }[];
@@ -40,7 +41,17 @@ export function loadCoreAssets(): Promise<CoreAssets> {
   return corePromise;
 }
 
-// Photo ONNX model is loaded separately so the rest of the app is instant.
+let twinPromise: Promise<TwinIndex> | null = null;
+export function loadTwinIndex(): Promise<TwinIndex> {
+  if (!twinPromise) {
+    twinPromise = fetch("./models/twin_index.json").then((r) => {
+      if (!r.ok) throw new Error("twin_index.json missing");
+      return r.json();
+    });
+  }
+  return twinPromise;
+}
+
 let photoPromise: Promise<{
   ort: typeof import("onnxruntime-web");
   session: import("onnxruntime-web").InferenceSession;
@@ -56,8 +67,6 @@ export async function loadPhotoEngine() {
       ]);
       if (!headsResp.ok) throw new Error("photo_heads.json missing");
       const heads: PhotoHeads = await headsResp.json();
-      // Configure WASM paths from CDN so Vite doesn't fail bundling large .wasm files if needed,
-      // falling back cleanly to default.
       ort.env.wasm.numThreads = 1;
       const session = await ort.InferenceSession.create("./models/photo_backbone.onnx", {
         executionProviders: ["wasm"],
@@ -68,12 +77,25 @@ export async function loadPhotoEngine() {
   return photoPromise;
 }
 
-export async function analyzePhoto(source: Blob | HTMLImageElement): Promise<PhotoAnalysis> {
+export interface PhotoRunResult {
+  analysis: PhotoAnalysis;
+  embed: Float32Array;
+  latencyMs: number;
+}
+
+export async function analyzePhotoFull(source: Blob | HTMLImageElement): Promise<PhotoRunResult> {
   const { ort, session, heads } = await loadPhotoEngine();
+  const t0 = performance.now();
   const tensorData = await fileToTensor(source);
   const input = new ort.Tensor("float32", tensorData, [1, 3, IMAGE_SIZE, IMAGE_SIZE]);
   const outputs = await session.run({ image: input });
   const embed = outputs.embed.data as Float32Array;
   const petProb = Number((outputs.pet_prob.data as Float32Array)[0]);
-  return scoreEmbedding(embed, petProb, heads);
+  const analysis = scoreEmbedding(embed, petProb, heads);
+  const latencyMs = Math.round(performance.now() - t0);
+  return { analysis, embed, latencyMs };
+}
+
+export async function analyzePhoto(source: Blob | HTMLImageElement): Promise<PhotoAnalysis> {
+  return (await analyzePhotoFull(source)).analysis;
 }

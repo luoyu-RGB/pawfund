@@ -107,8 +107,25 @@
    "accuracy": 0.4136,
    "mae_days": 43.76,
    "spearman_days": 0.4335
+  },
+  {
+   "stage": "+interactions",
+   "n_features": 40,
+   "qwk_argmax": 0.3773,
+   "qwk_thresholded": 0.4279,
+   "thresholds": [
+    1.6611,
+    2.1212,
+    2.5099,
+    2.8382
+   ],
+   "logloss": 1.3273,
+   "accuracy": 0.4139,
+   "mae_days": 43.75,
+   "spearman_days": 0.4331
   }
  ],
+ "ordinal_reg_blend_qwk": 0.4312,
  "selected_stage": "+image",
  "confusion_matrix": [
   [
