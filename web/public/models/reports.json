@@ -12,7 +12,7 @@
    "logloss": 1.4654,
    "accuracy": 0.2799,
    "mae_days": 49.84,
-   "spearman_days": NaN
+   "spearman_days": null
   },
   "baseline_logreg": {
    "qwk_argmax": 0.2309,
